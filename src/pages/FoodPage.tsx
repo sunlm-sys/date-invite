@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check, ArrowLeft } from "lucide-react";
 import { useDateStore, STEPS } from "@/store/dateStore";
 import { foodOptions } from "@/data/dateConfig";
 
@@ -7,7 +7,7 @@ import { foodOptions } from "@/data/dateConfig";
  * 美食选择页
  */
 export default function FoodPage() {
-  const { selectedFood, setFood, nextStep, goToStep } = useDateStore();
+  const { selectedFood, setFood, nextStep, goToStep, prevStep } = useDateStore();
 
   const handleSelect = (id: string) => {
     setFood(id);
@@ -23,6 +23,10 @@ export default function FoodPage() {
     if (selectedFood && selectedFood !== "other") nextStep();
   };
 
+  const handleBack = () => {
+    prevStep();
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, x: 30 }}
@@ -31,6 +35,15 @@ export default function FoodPage() {
       transition={{ duration: 0.4 }}
       className="flex min-h-screen flex-col px-5 pt-24 pb-12"
     >
+      {/* 返回按钮 */}
+      <button
+        onClick={handleBack}
+        className="relative z-40 mb-4 flex items-center gap-1 text-sm text-gray-400 transition-colors hover:text-pink-500"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        返回
+      </button>
+
       {/* 装饰 */}
       <div
         className="absolute right-4 top-28 twinkle-star text-xl"

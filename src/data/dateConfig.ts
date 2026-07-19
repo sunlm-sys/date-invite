@@ -27,6 +27,12 @@ export interface LocationOption {
   emoji: string;
 }
 
+export interface TimeOption {
+  id: string;
+  name: string;
+  emoji: string;
+}
+
 export const dateConfig: DateConfig = {
   inviter: "你的他",
   invitee: "最爱的你",
@@ -37,7 +43,7 @@ export const dateConfig: DateConfig = {
   customFood: "你选你选，我请客！",
   closingMessage: "已经开始期待见到你了",
   signature: "想和你一起吃饭的 · 他",
-  amapKey: "",
+  amapKey: "9198f4a68f4290a6f34fcf63a3024bc3",
 };
 
 export const foodOptions: FoodOption[] = [
@@ -61,7 +67,27 @@ export const locationOptions: LocationOption[] = [
   { id: "beach", name: "海边", emoji: "🏖️" },
   { id: "gallery", name: "展览馆", emoji: "🖼️" },
   { id: "myPlace", name: "我家附近", emoji: "🏠" },
+  { id: "bookstore", name: "书店", emoji: "📚" },
+  { id: "creativePark", name: "文创园", emoji: "🎨" },
+  { id: "sunset", name: "日落观景台", emoji: "🌅" },
+  { id: "nightMarket", name: "夜市", emoji: "🌃" },
+  { id: "escapeRoom", name: "密室逃脱", emoji: "🔍" },
+  { id: "catCafe", name: "猫咖", emoji: "🐱" },
+  { id: "museum", name: "博物馆", emoji: "🏛️" },
+  { id: "artMuseum", name: "美术馆", emoji: "🎭" },
+  { id: "rooftop", name: "天台酒吧", emoji: "🌌" },
   { id: "other", name: "其他", emoji: "📍" },
+];
+
+export const timeOptions: TimeOption[] = [
+  { id: "morning", name: "上午", emoji: "🌅" },
+  { id: "noon", name: "中午", emoji: "☀️" },
+  { id: "afternoon", name: "下午", emoji: "🌤️" },
+  { id: "evening", name: "傍晚", emoji: "🌇" },
+  { id: "night", name: "晚上", emoji: "🌙" },
+  { id: "lateNight", name: "深夜", emoji: "✨" },
+  { id: "weekend", name: "周末全天", emoji: "🎉" },
+  { id: "youDecide", name: "你定时间", emoji: "⏰" },
 ];
 
 /**

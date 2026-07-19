@@ -21,36 +21,16 @@ interface MapViewProps {
   height?: number;
 }
 
-const HOT_PLACES: { name: string; lat: number; lng: number; city: string }[] = [
-  { name: "天安门广场", lat: 39.9055, lng: 116.3976, city: "北京" },
-  { name: "故宫博物院", lat: 39.9163, lng: 116.3972, city: "北京" },
-  { name: "王府井", lat: 39.9151, lng: 116.4105, city: "北京" },
-  { name: "三里屯", lat: 39.937, lng: 116.455, city: "北京" },
-  { name: "国贸 CBD", lat: 39.9087, lng: 116.4605, city: "北京" },
-  { name: "颐和园", lat: 39.9999, lng: 116.2755, city: "北京" },
-  { name: "什刹海", lat: 39.9376, lng: 116.3808, city: "北京" },
-  { name: "南锣鼓巷", lat: 39.9369, lng: 116.403, city: "北京" },
-  { name: "东方明珠", lat: 31.2397, lng: 121.4996, city: "上海" },
-  { name: "外滩", lat: 31.2396, lng: 121.4896, city: "上海" },
-  { name: "南京路步行街", lat: 31.2358, lng: 121.477, city: "上海" },
-  { name: "人民广场", lat: 31.2304, lng: 121.4737, city: "上海" },
-  { name: "陆家嘴", lat: 31.2358, lng: 121.4996, city: "上海" },
-  { name: "迪士尼乐园", lat: 31.1434, lng: 121.6568, city: "上海" },
-  { name: "广州塔", lat: 23.1066, lng: 113.3239, city: "广州" },
-  { name: "珠江新城", lat: 23.1167, lng: 113.325, city: "广州" },
-  { name: "深圳湾公园", lat: 22.5233, lng: 114.055, city: "深圳" },
-  { name: "世界之窗", lat: 22.5352, lng: 113.971, city: "深圳" },
-  { name: "春熙路", lat: 30.6571, lng: 104.0656, city: "成都" },
-  { name: "宽窄巷子", lat: 30.6675, lng: 104.061, city: "成都" },
-  { name: "西湖", lat: 30.2596, lng: 120.1304, city: "杭州" },
-  { name: "黄鹤楼", lat: 30.5445, lng: 114.305, city: "武汉" },
-  { name: "解放碑", lat: 29.5585, lng: 106.578, city: "重庆" },
-  { name: "洪崖洞", lat: 29.563, lng: 106.586, city: "重庆" },
-  { name: "回民街", lat: 34.2627, lng: 108.943, city: "西安" },
-  { name: "大雁塔", lat: 34.2225, lng: 108.966, city: "西安" },
-  { name: "中央大街", lat: 45.7777, lng: 126.618, city: "哈尔滨" },
-  { name: "鼓浪屿", lat: 24.4439, lng: 118.064, city: "厦门" },
-];
+interface AmapPlaceResult {
+  id: string;
+  name: string;
+  type: string;
+  location: string;
+  address: string;
+  adcode: string;
+  cityname: string;
+  district: string;
+}
 
 async function fetchWithTimeout(
   url: string,
@@ -81,15 +61,33 @@ export default function MapView({
   const [geocoding, setGeocoding] = useState(false);
   const [searching, setSearching] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [suggestions, setSuggestions] = useState<AmapPlaceResult[]>([]);
 
-  const suggestions = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
-    if (!q) return [];
-    return HOT_PLACES.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.city.toLowerCase().includes(q),
-    ).slice(0, 8);
+  useEffect(() => {
+    const q = searchText.trim();
+    if (!q || !dateConfig.amapKey) {
+      setSuggestions([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetchWithTimeout(
+          `https://restapi.amap.com/v3/place/text?key=${dateConfig.amapKey}&keywords=${encodeURIComponent(q)}&output=json&citylimit=false&offset=8`,
+          { timeout: 4000 },
+        );
+        const data = await res.json();
+        if (data.status === "1" && data.pois && data.pois.length > 0) {
+          setSuggestions(data.pois);
+        } else {
+          setSuggestions([]);
+        }
+      } catch {
+        setSuggestions([]);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
   }, [searchText]);
 
   useEffect(() => {
@@ -220,7 +218,7 @@ export default function MapView({
     }
   };
 
-  /** 搜索：优先高德，失败用本地热门地点 */
+  /** 搜索：使用高德POI搜索 */
   const handleSearch = async () => {
     const query = searchText.trim();
     if (!query) return;
@@ -228,73 +226,55 @@ export default function MapView({
     setShowSuggestions(false);
 
     try {
-      const amapResult = await amapGeocode(query);
-      if (amapResult) {
-        setMarker(amapResult.lat, amapResult.lng);
-        if (mapRef.current) mapRef.current.setZoom(16);
-        onLocationChange({
-          lat: amapResult.lat,
-          lng: amapResult.lng,
-          address: amapResult.address,
-        });
-        showToast("找到啦～", "success", 1500);
+      if (!dateConfig.amapKey) {
+        showToast("请先配置高德地图API Key", "warning");
         setSearching(false);
         return;
       }
 
       const res = await fetchWithTimeout(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-          query,
-        )}&limit=1&addressdetails=1&accept-language=zh-CN`,
-        { timeout: 6000 },
+        `https://restapi.amap.com/v3/place/text?key=${dateConfig.amapKey}&keywords=${encodeURIComponent(query)}&output=json&citylimit=false&offset=1`,
+        { timeout: 4000 },
       );
-      if (!res.ok) throw new Error("network error");
       const data = await res.json();
-      if (data && data.length > 0) {
-        const { lat, lon, display_name } = data[0];
-        const latNum = parseFloat(lat);
-        const lngNum = parseFloat(lon);
-        setMarker(latNum, lngNum);
+      if (data.status === "1" && data.pois && data.pois.length > 0) {
+        const place = data.pois[0];
+        const [lng, lat] = place.location.split(",").map(Number);
+        const addr = place.address ? `${place.cityname}${place.district}${place.address}` : place.name;
+        setMarker(lat, lng);
         if (mapRef.current) mapRef.current.setZoom(16);
-        onLocationChange({ lat: latNum, lng: lngNum, address: display_name });
+        onLocationChange({ lat, lng, address: addr });
         showToast("找到啦～", "success", 1500);
       } else {
-        showToast("没找到这个地方，试试更具体的名称？", "warning");
+        const geocodeRes = await amapGeocode(query);
+        if (geocodeRes) {
+          setMarker(geocodeRes.lat, geocodeRes.lng);
+          if (mapRef.current) mapRef.current.setZoom(16);
+          onLocationChange({
+            lat: geocodeRes.lat,
+            lng: geocodeRes.lng,
+            address: geocodeRes.address,
+          });
+          showToast("找到啦～", "success", 1500);
+        } else {
+          showToast("没找到这个地方，试试更具体的名称？", "warning");
+        }
       }
     } catch {
-      const local = HOT_PLACES.find(
-        (p) =>
-          p.name === query ||
-          p.name.includes(query) ||
-          query.includes(p.name),
-      );
-      if (local) {
-        setMarker(local.lat, local.lng);
-        if (mapRef.current) mapRef.current.setZoom(15);
-        onLocationChange({
-          lat: local.lat,
-          lng: local.lng,
-          address: `${local.city} · ${local.name}`,
-        });
-        showToast(`已定位到 ${local.name}`, "success", 1500);
-      } else {
-        showToast("搜索较慢，先点地图选点试试呀～", "warning");
-      }
+      showToast("搜索失败，请检查网络或稍后重试", "warning");
     } finally {
       setSearching(false);
     }
   };
 
-  const handlePickSuggestion = (place: (typeof HOT_PLACES)[number]) => {
+  const handlePickSuggestion = (place: AmapPlaceResult) => {
+    const [lng, lat] = place.location.split(",").map(Number);
+    const addr = place.address ? `${place.cityname}${place.district || ""}${place.address}` : place.name;
     setSearchText(place.name);
     setShowSuggestions(false);
-    setMarker(place.lat, place.lng);
-    if (mapRef.current) mapRef.current.setZoom(15);
-    onLocationChange({
-      lat: place.lat,
-      lng: place.lng,
-      address: `${place.city} · ${place.name}`,
-    });
+    setMarker(lat, lng);
+    if (mapRef.current) mapRef.current.setZoom(16);
+    onLocationChange({ lat, lng, address: addr });
     showToast(`已选：${place.name}`, "success", 1200);
   };
 
@@ -378,7 +358,7 @@ export default function MapView({
           </button>
           <button
             onClick={handleLocateMe}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-400 text-white transition-colors hover:bg-purple-500 active:scale-95"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-pink-400 text-white transition-colors hover:bg-pink-500 active:scale-95"
             aria-label="我的位置"
             title="我的位置"
           >
@@ -390,14 +370,16 @@ export default function MapView({
           <div className="absolute left-2 right-2 top-full z-20 mt-1 max-h-48 overflow-y-auto rounded-xl bg-white shadow-lg ring-1 ring-pink-100">
             {suggestions.map((p) => (
               <button
-                key={p.name}
+                key={p.id}
                 onClick={() => handlePickSuggestion(p)}
                 className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-pink-50"
               >
                 <MapPin className="h-4 w-4 text-pink-400" />
                 <div className="flex-1 min-w-0">
                   <p className="truncate font-medium">{p.name}</p>
-                  <p className="text-xs text-gray-400">{p.city}</p>
+                  <p className="text-xs text-gray-400 truncate">
+                    {p.cityname}{p.district}{p.address || ""}
+                  </p>
                 </div>
               </button>
             ))}

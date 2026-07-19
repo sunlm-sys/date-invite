@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { useDateStore } from "@/store/dateStore";
+import { ArrowLeft } from "lucide-react";
+import { useDateStore, STEPS } from "@/store/dateStore";
 import { dateConfig } from "@/data/dateConfig";
 
 /**
@@ -7,6 +8,11 @@ import { dateConfig } from "@/data/dateConfig";
  */
 export default function IntroPage() {
   const nextStep = useDateStore((s) => s.nextStep);
+  const goToStep = useDateStore((s) => s.goToStep);
+
+  const handleBack = () => {
+    goToStep(STEPS.COVER);
+  };
 
   return (
     <motion.div
@@ -16,6 +22,15 @@ export default function IntroPage() {
       transition={{ duration: 0.4 }}
       className="flex min-h-screen flex-col items-center justify-center px-6 pt-20 pb-12"
     >
+      {/* 返回按钮 */}
+      <button
+        onClick={handleBack}
+        className="absolute left-5 top-20 z-40 flex items-center gap-1 text-sm text-gray-400 transition-colors hover:text-pink-500"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        返回
+      </button>
+
       {/* 装饰 */}
       <div className="absolute left-6 top-36 float-heart text-3xl">
         🎟️
@@ -38,7 +53,7 @@ export default function IntroPage() {
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2, duration: 0.5 }}
-        className="mb-6 text-sm tracking-[0.3em] text-purple-400"
+        className="mb-6 text-sm tracking-[0.3em] text-pink-400"
         style={{ letterSpacing: "0.35em" }}
       >
         A LITTLE SOMETHING

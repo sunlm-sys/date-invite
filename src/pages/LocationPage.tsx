@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Check, MapPin } from "lucide-react";
+import { Check, MapPin, ArrowLeft } from "lucide-react";
 import { useDateStore, STEPS } from "@/store/dateStore";
 import { locationOptions } from "@/data/dateConfig";
 
@@ -7,7 +7,7 @@ import { locationOptions } from "@/data/dateConfig";
  * 地点选择页
  */
 export default function LocationPage() {
-  const { selectedLocation, setLocation, nextStep, goToStep } = useDateStore();
+  const { selectedLocation, setLocation, nextStep, goToStep, prevStep } = useDateStore();
 
   const handleSelect = (id: string) => {
     setLocation(id);
@@ -23,6 +23,10 @@ export default function LocationPage() {
     if (selectedLocation && selectedLocation !== "other") nextStep();
   };
 
+  const handleBack = () => {
+    prevStep();
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, x: 30 }}
@@ -31,6 +35,15 @@ export default function LocationPage() {
       transition={{ duration: 0.4 }}
       className="flex min-h-screen flex-col px-5 pt-24 pb-12"
     >
+      {/* 返回按钮 */}
+      <button
+        onClick={handleBack}
+        className="relative z-40 mb-4 flex items-center gap-1 text-sm text-gray-400 transition-colors hover:text-pink-500"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        返回
+      </button>
+
       {/* 装饰 */}
       <div
         className="absolute right-6 top-32 gentle-wiggle text-3xl"

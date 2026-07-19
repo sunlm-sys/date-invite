@@ -25,3 +25,6 @@ dist-ssr
 
 # TRAE workspace data
 .trae
+
+# 数据库文件（包含用户数据，不提交）
+data/db.json

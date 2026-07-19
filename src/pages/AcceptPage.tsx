@@ -1,7 +1,7 @@
 import { useRef, useState, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Heart } from "lucide-react";
-import { useDateStore } from "@/store/dateStore";
+import { Heart, ArrowLeft } from "lucide-react";
+import { useDateStore, STEPS } from "@/store/dateStore";
 import { rejectMessages } from "@/data/dateConfig";
 
 /**
@@ -10,6 +10,11 @@ import { rejectMessages } from "@/data/dateConfig";
 export default function AcceptPage() {
   const nextStep = useDateStore((s) => s.nextStep);
   const setAccepted = useDateStore((s) => s.setAccepted);
+  const goToStep = useDateStore((s) => s.goToStep);
+
+  const handleBack = () => {
+    goToStep(STEPS.INTRO);
+  };
 
   const containerRef = useRef<HTMLDivElement>(null);
   const rejectBtnRef = useRef<HTMLButtonElement>(null);
@@ -89,6 +94,15 @@ export default function AcceptPage() {
       transition={{ duration: 0.4 }}
       className="flex min-h-screen flex-col items-center justify-center px-6 pt-20 pb-12"
     >
+      {/* 返回按钮 */}
+      <button
+        onClick={handleBack}
+        className="absolute left-5 top-20 z-40 flex items-center gap-1 text-sm text-gray-400 transition-colors hover:text-pink-500"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        返回
+      </button>
+
       {/* 装饰 */}
       <div
         className="absolute left-6 top-36 twinkle-star text-2xl"

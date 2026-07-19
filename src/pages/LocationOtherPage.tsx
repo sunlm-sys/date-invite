@@ -65,7 +65,7 @@ export default function LocationOtherPage() {
       {/* 返回按钮 */}
       <button
         onClick={handleBack}
-        className="mb-4 flex items-center gap-1 text-sm text-gray-400 transition-colors hover:text-pink-500"
+        className="relative z-40 mb-4 flex items-center gap-1 text-sm text-gray-400 transition-colors hover:text-pink-500"
       >
         <ArrowLeft className="h-4 w-4" />
         返回选择

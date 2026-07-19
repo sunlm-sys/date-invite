@@ -1,26 +1,56 @@
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { ArrowLeft, Heart } from "lucide-react";
+import { useState, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, Heart, Camera, Image, X } from "lucide-react";
 import { useDateStore, STEPS } from "@/store/dateStore";
 
-/**
- * 美食自定义输入页
- * 当用户在美食页点击"其他"时跳转至此
- */
 export default function FoodOtherPage() {
-  const { customFoodText, setCustomFoodText, nextStep, goToStep } = useDateStore();
+  const {
+    customFoodText,
+    setCustomFoodText,
+    foodImage,
+    setFoodImage,
+    nextStep,
+    goToStep,
+  } = useDateStore();
   const [text, setText] = useState(customFoodText);
+  const [showImageModal, setShowImageModal] = useState(false);
+  const [localImage, setLocalImage] = useState(foodImage);
+
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const handleConfirm = () => {
     const trimmed = text.trim();
     if (!trimmed) return;
     setCustomFoodText(trimmed);
+    setFoodImage(localImage);
     nextStep();
   };
 
   const handleBack = () => {
-    // 返回美食选择页
     goToStep(STEPS.FOOD);
+  };
+
+  const handleImageSelect = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const result = e.target?.result as string;
+      setLocalImage(result);
+      setShowImageModal(false);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCameraClick = () => {
+    cameraInputRef.current?.click();
+  };
+
+  const handleGalleryClick = () => {
+    galleryInputRef.current?.click();
+  };
+
+  const handleRemoveImage = () => {
+    setLocalImage(null);
   };
 
   return (
@@ -31,7 +61,6 @@ export default function FoodOtherPage() {
       transition={{ duration: 0.4 }}
       className="flex min-h-screen flex-col px-5 pt-24 pb-12"
     >
-      {/* 装饰 */}
       <div
         className="absolute right-6 top-32 float-heart text-2xl"
         style={{ animationDelay: "0.4s" }}
@@ -45,16 +74,14 @@ export default function FoodOtherPage() {
         ✨
       </div>
 
-      {/* 返回按钮 */}
       <button
         onClick={handleBack}
-        className="mb-4 flex items-center gap-1 text-sm text-gray-400 transition-colors hover:text-pink-500"
+        className="relative z-40 mb-4 flex items-center gap-1 text-sm text-gray-400 transition-colors hover:text-pink-500"
       >
         <ArrowLeft className="h-4 w-4" />
         返回选择
       </button>
 
-      {/* 标题 */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -70,7 +97,6 @@ export default function FoodOtherPage() {
         </p>
       </motion.div>
 
-      {/* 输入框 */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -92,9 +118,28 @@ export default function FoodOtherPage() {
         <div className="mt-2 flex justify-end">
           <span className="text-xs text-gray-300">{text.length}/60</span>
         </div>
+
+        {localImage && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="mt-3 relative rounded-2xl overflow-hidden"
+          >
+            <img
+              src={localImage}
+              alt="美食图片"
+              className="h-48 w-full object-cover"
+            />
+            <button
+              onClick={handleRemoveImage}
+              className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </motion.div>
+        )}
       </motion.div>
 
-      {/* 快捷提示标签 */}
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
@@ -117,7 +162,6 @@ export default function FoodOtherPage() {
         </div>
       </motion.div>
 
-      {/* 确认按钮 */}
       <div className="mt-auto pt-6">
         <motion.button
           initial={{ opacity: 0, y: 20 }}
@@ -136,8 +180,84 @@ export default function FoodOtherPage() {
         </motion.button>
       </div>
 
-      {/* 底部装饰 */}
+      <button
+        onClick={() => setShowImageModal(true)}
+        className="fixed right-5 bottom-20 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-b from-pink-400 to-pink-500 text-white shadow-lg transition-transform hover:scale-110"
+      >
+        <Camera className="h-5 w-5" />
+      </button>
+
       <div className="bottom-decor">🌸</div>
+
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleImageSelect(file);
+        }}
+      />
+
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleImageSelect(file);
+        }}
+      />
+
+      <AnimatePresence>
+        {showImageModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+            onClick={() => setShowImageModal(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              transition={{ duration: 0.3 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xs rounded-2xl bg-white p-5 shadow-xl"
+            >
+              <h3 className="mb-4 text-center text-lg font-medium text-gray-800">
+                添加图片
+              </h3>
+              <div className="space-y-3">
+                <button
+                  onClick={handleCameraClick}
+                  className="flex w-full items-center gap-3 rounded-xl bg-white border border-gray-200 px-4 py-3 text-gray-700 transition-colors hover:bg-gray-50"
+                >
+                  <Camera className="h-5 w-5 text-pink-400" />
+                  <span className="text-base">拍照</span>
+                </button>
+                <button
+                  onClick={handleGalleryClick}
+                  className="flex w-full items-center gap-3 rounded-xl bg-white border border-gray-200 px-4 py-3 text-gray-700 transition-colors hover:bg-gray-50"
+                >
+                  <Image className="h-5 w-5 text-pink-400" />
+                  <span className="text-base">从相册选择</span>
+                </button>
+              </div>
+              <button
+                onClick={() => setShowImageModal(false)}
+                className="mt-4 w-full rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-500 transition-colors hover:bg-gray-200"
+              >
+                取消
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
